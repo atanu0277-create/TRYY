@@ -1,0 +1,6 @@
+{
+  "name": "Ludo Online",
+  "description": "A complete real-time multiplayer Ludo game with highly responsive board, turn timer, fair dice engine, and match statistics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

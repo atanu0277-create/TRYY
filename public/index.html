@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ludo Online - Real-Time Multiplayer Arena</title>
+  
+  <!-- Manifest & PWA Support -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#24243e">
+  
+  <!-- Premium Fonts supporting SEGOE UI fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Segoe UI"', 'Inter', 'sans-serif'],
+            display: ['Outfit', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cosmic: {
+              dark: '#0f0c29',
+              mid: '#302b63',
+              light: '#24243e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Custom Styles Sheet -->
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="bg-gradient-to-br from-cosmic-dark via-[#302b63] to-cosmic-light min-h-screen text-white font-sans flex flex-col items-center justify-between overflow-x-hidden antialiased">
+
+  <!-- Connecting / Splash Screen -->
+  <div id="loadingScreen" class="fixed inset-0 bg-cosmic-dark/95 z-50 flex flex-col items-center justify-center p-4 transition-all duration-500">
+    <div class="text-center">
+      <h1 class="text-4xl md:text-6xl font-display font-extrabold tracking-tight mb-2 bg-gradient-to-r from-red-500 via-purple-500 to-blue-500 bg-clip-text text-transparent animate-pulse">
+        LUDO ONLINE
+      </h1>
+      <p class="text-white/60 mb-8 font-mono text-xs">ESTABLISHING SERVER TUNNEL...</p>
+      <div class="relative w-16 h-16 mx-auto">
+        <div class="absolute inset-0 rounded-full border-4 border-purple-500/30"></div>
+        <div class="absolute inset-0 rounded-full border-4 border-t-purple-500 animate-spin"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Header Bar (Gorgeously Customized to follow "Vibrant Palette" details exactly!) -->
+  <header class="w-full px-4 md:px-8 h-18 md:h-16 flex flex-col md:flex-row items-center justify-between gap-2 md:gap-0 border-b border-white/10 bg-black/20 backdrop-blur-md z-10 shrink-0">
+    <div class="flex items-center gap-4 md:gap-6 w-full md:w-auto justify-between md:justify-start">
+      <!-- Theme Brand Logo matching Design HTML -->
+      <div class="text-xl md:text-2xl font-bold tracking-tighter text-[#8e44ad] font-sans">LUDO<span class="text-white">ONLINE</span></div>
+      <!-- Room Code Badge in Header -->
+      <div id="headerRoomBadge" class="hidden px-2.5 py-1 bg-white/10 rounded-full border border-white/20 text-xs md:text-sm font-mono flex items-center gap-1.5 transition-all">
+        ROOM: <span id="headerRoomCode" class="text-yellow-400 font-bold">WAITING</span>
+        <button id="copyHeaderCodeBtn" class="opacity-60 hover:opacity-100 transition active:scale-90" title="Copy Room Code">📋</button>
+      </div>
+    </div>
+    
+    <!-- Dynamic Header Progress Circular Turn Tracker (From Design HTML!) -->
+    <div id="headerTurnBadge" class="hidden flex items-center gap-4 md:gap-6 select-none">
+      <div id="headerCurrentPlayerMarker" class="flex items-center gap-2 px-3 py-1 bg-red-500/20 rounded-full border border-red-500/30 animate-pulse text-xs font-bold uppercase tracking-widest transition-all">
+        <div class="w-2 h-2 rounded-full bg-red-500 animate-ping" id="headerTurnDot"></div>
+        <span id="headerTurnText">Red Player's Turn</span>
+      </div>
+      <div class="relative w-9 h-9 flex items-center justify-center">
+        <svg class="absolute w-full h-full -rotate-90">
+          <circle cx="18" cy="18" r="15" stroke="currentColor" stroke-width="2.5" fill="transparent" class="text-white/10"/>
+          <circle id="headerTimerCircle" cx="18" cy="18" r="15" stroke="currentColor" stroke-width="2.5" fill="transparent" stroke-dasharray="94.2" stroke-dashoffset="0" class="text-yellow-400 transition-all duration-300"/>
+        </svg>
+        <span id="headerCountdownText" class="text-[11px] font-bold font-mono">30s</span>
+      </div>
+    </div>
+
+    <!-- Right Side Header Utility Controls Panel -->
+    <div class="flex items-center gap-3 w-full md:w-auto justify-end">
+      <!-- Spectator Count group -->
+      <div class="text-right hidden sm:block select-none opacity-85" id="headerSpectatorsGroup">
+        <div class="text-[9px] opacity-65 uppercase font-mono tracking-wider">Spectators</div>
+        <div class="text-xs font-bold font-mono text-yellow-400" id="headerSpectatorsCount">0</div>
+      </div>
+      <!-- Controls -->
+      <div class="flex items-center gap-2">
+        <button id="toggleSoundBtn" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 border border-white/10 transition duration-200 text-sm" title="Toggle Sound FX">
+          <span id="soundIcon">🔊</span>
+        </button>
+        <button id="toggleMusicBtn" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 border border-white/10 transition duration-200 text-sm" title="Toggle Music">
+          <span id="musicIcon">🎵</span>
+        </button>
+        <button id="viewStatsBtn" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 border border-white/10 transition duration-200 text-sm" title="View Stats">📊</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notification Banner -->
+  <div id="toast" class="fixed top-18 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full bg-red-500 text-white font-medium text-sm shadow-2xl z-50 pointer-events-none opacity-0 scale-90 transition-all duration-300"></div>
+
+  <!-- STAGE 1: ENTRY SCREEN (JOIN/CREATE ROOM) -->
+  <main id="entryScreen" class="w-full max-w-lg px-4 py-6 flex-grow flex flex-col justify-center gap-6 z-10">
+    <div class="bg-white/5 backdrop-blur-xl border border-white/10 rounded-[25px] p-6 md:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.3)]">
+      <div class="text-center mb-6">
+        <h1 class="text-3xl md:text-4xl font-display font-extrabold tracking-tight mb-2">
+          Join the Arena
+        </h1>
+        <p class="text-sm text-white/60">Choose a nickname to host or join a live room.</p>
+      </div>
+
+      <div class="space-y-5">
+        <!-- Nickname -->
+        <div>
+          <label class="block text-xs font-semibold tracking-wider text-white/60 uppercase mb-2">Nickname</label>
+          <input type="text" id="nicknameInput" maxlength="12" class="w-full bg-white/[0.05] border border-white/10 focus:border-purple-500/50 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/20 font-medium transition" placeholder="Enter Nickname...">
+        </div>
+
+        <div class="border-t border-white/5 my-2"></div>
+
+        <!-- Create Tab vs Join Tab -->
+        <div class="grid grid-cols-2 gap-2 bg-white/[0.03] p-1 rounded-2xl border border-white/5">
+          <button id="tabCreate" class="py-2.5 rounded-xl font-medium text-sm transition bg-purple-600/30 text-purple-400 border border-purple-500/30">Host Game</button>
+          <button id="tabJoin" class="py-2.5 rounded-xl font-medium text-sm transition text-white/50 hover:text-white">Join Code</button>
+        </div>
+
+        <!-- CREATE MODE PANEL -->
+        <div id="panelCreate" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold tracking-wider text-white/60 uppercase mb-2">Lobby Team Size</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button class="player-count-btn py-3 rounded-2xl border border-white/10 bg-white/5 transition-all text-sm font-semibold hover:bg-white/10 focus:outline-none" data-value="2">2 Players</button>
+              <button class="player-count-btn py-3 rounded-2xl border-2 border-[#8e44ad] bg-[#8e44ad]/20 text-purple-300 font-bold text-sm focus:outline-none" data-value="4">4 Players</button>
+              <button class="player-count-btn py-3 rounded-2xl border border-white/10 bg-white/5 transition-all text-sm font-semibold hover:bg-white/10 focus:outline-none" data-value="3">3 Players</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold tracking-wider text-white/60 uppercase mb-2">Select Your Color</label>
+            <div class="flex items-center justify-around py-2">
+              <button class="host-color-select-btn h-12 w-12 rounded-full bg-[#e74c3c] border-2 border-transparent scale-110 shadow-lg ring-4 ring-white transition" data-color="0" title="Red"></button>
+              <button class="host-color-select-btn h-12 w-12 rounded-full bg-[#3498db] border-2 border-transparent hover:scale-105 transition" data-color="1" title="Blue"></button>
+              <button class="host-color-select-btn h-12 w-12 rounded-full bg-[#2ecc71] border-2 border-transparent hover:scale-105 transition" data-color="2" title="Green"></button>
+              <button class="host-color-select-btn h-12 w-12 rounded-full bg-[#f1c40f] border-2 border-transparent hover:scale-105 transition" data-color="3" title="Yellow"></button>
+            </div>
+          </div>
+
+          <button id="hostRoomBtn" class="w-full bg-[#8e44ad] hover:bg-[#a55eca] active:scale-[0.98] transition-all font-bold py-4 rounded-2xl text-base shadow-[0_10px_20px_rgba(142,68,173,0.3)] flex items-center justify-center gap-2 text-white">
+            👑 GENERATE ARENA
+          </button>
+        </div>
+
+        <!-- JOIN MODE PANEL -->
+        <div id="panelJoin" class="space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold tracking-wider text-white/60 uppercase mb-2">Enter Room Code</label>
+            <input type="text" id="roomCodeInput" maxlength="7" class="w-full bg-white/[0.05] border border-white/10 focus:border-purple-500/50 rounded-2xl px-4 py-3.5 text-center font-mono tracking-wider text-lg uppercase focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition" placeholder="7-CHAR CODE">
+          </div>
+
+          <button id="joinRoomBtn" class="w-full bg-[#8e44ad] hover:bg-[#a55eca] active:scale-[0.98] transition-all font-bold py-4 rounded-2xl text-base shadow-[0_10px_20px_rgba(142,68,173,0.3)] text-white">
+            👉 JOIN LOBBY
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- STAGE 2: WAITING LOBBY (PRE-GAME) -->
+  <main id="lobbyScreen" class="w-full max-w-2xl px-4 py-6 flex-grow flex flex-col justify-center gap-6 z-10 hidden">
+    <div class="bg-white/5 backdrop-blur-xl border border-white/10 rounded-[25px] p-6 md:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.3)]">
+      <!-- Title & Code Details -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/5 mb-6">
+        <div>
+          <h1 class="text-3xl font-display font-extrabold tracking-tight">Lobby Lounge</h1>
+          <p class="text-sm text-white/60">Waiting for all contenders to toggle ready status.</p>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-2xl px-4 py-2.5 flex items-center gap-3">
+          <div class="text-right">
+            <span class="block text-[9px] font-mono tracking-widest text-white/50 uppercase leading-none mb-1">Room Code</span>
+            <span id="lobbyRoomCode" class="block text-lg font-mono font-bold tracking-wider text-purple-400">XXXXXXX</span>
+          </div>
+          <button id="copyCodeBtn" class="bg-purple-600 hover:bg-purple-500 px-3 py-1.5 rounded-xl font-mono text-[10px] font-bold tracking-wider transition active:scale-95 shadow">
+            📋 COPY
+          </button>
+        </div>
+      </div>
+
+      <!-- Color slot panel -->
+      <div class="mb-6">
+        <label class="block text-xs font-semibold tracking-wider text-white/60 uppercase mb-3">Pick Preferred Team Color</label>
+        <div class="grid grid-cols-4 gap-3 bg-white/5 p-1.5 rounded-2xl border border-white/15" id="colorPickerContainer">
+          <button class="color-picker-btn py-3 rounded-xl border border-white/10 flex flex-col items-center justify-center gap-1.5 transition duration-200" data-color="0">
+            <span class="h-6 w-6 rounded-full bg-[#e74c3c] shadow-md shadow-red-900/40"></span>
+            <span class="text-[10px] font-bold tracking-wide uppercase font-mono text-white/80">RED</span>
+          </button>
+          <button class="color-picker-btn py-3 rounded-xl border border-white/10 flex flex-col items-center justify-center gap-1.5 transition duration-200" data-color="1">
+            <span class="h-6 w-6 rounded-full bg-[#3498db] shadow-md shadow-blue-900/40"></span>
+            <span class="text-[10px] font-bold tracking-wide uppercase font-mono text-white/80">BLUE</span>
+          </button>
+          <button class="color-picker-btn py-3 rounded-xl border border-white/10 flex flex-col items-center justify-center gap-1.5 transition duration-200" data-color="2">
+            <span class="h-6 w-6 rounded-full bg-[#2ecc71] shadow-md shadow-green-900/40"></span>
+            <span class="text-[10px] font-bold tracking-wide uppercase font-mono text-white/80">GREEN</span>
+          </button>
+          <button class="color-picker-btn py-3 rounded-xl border border-white/10 flex flex-col items-center justify-center gap-1.5 transition duration-200" data-color="3">
+            <span class="h-6 w-6 rounded-full bg-[#f1c40f] shadow-md shadow-yellow-900/40"></span>
+            <span class="text-[10px] font-bold tracking-wide uppercase font-mono text-white/80">YELW</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Player grid -->
+      <div class="space-y-3 mb-8">
+        <label class="block text-xs font-semibold tracking-wider text-white/60 uppercase">Connected Contenders (<span id="lobbyPlayerCount" class="font-mono">1/4</span>)</label>
+        <div id="lobbyPlayersContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Lobby Buttons -->
+      <div class="flex flex-col sm:flex-row items-center gap-3">
+        <button id="leaveLobbyBtn" class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 font-bold transition text-sm text-red-400">
+          🚪 LEAVE LOBBY
+        </button>
+        <button id="lobbyReadyBtn" class="flex-grow w-full py-4 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 font-extrabold text-sm tracking-wide transition active:scale-[0.98] shadow-lg shadow-teal-900/30 flex items-center justify-center gap-2">
+          Toggle Ready Up
+        </button>
+        <button id="startGameBtn" class="flex-grow w-full py-4 rounded-2xl bg-[#8e44ad] hover:bg-[#a55eca] text-white font-extrabold text-sm tracking-wide transition-all active:scale-[0.98] shadow-[0_10px_20px_rgba(142,68,173,0.3)] flex items-center justify-center gap-2 hidden disabled:opacity-50 disabled:cursor-not-allowed">
+          🚀 LAUNCH ARENA
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- STAGE 3: GAMEPLAY ARENA -->
+  <main id="gameScreen" class="w-full max-w-7xl px-4 py-2 flex-grow flex flex-col lg:flex-row gap-6 items-stretch justify-center z-10 hidden">
+    
+    <!-- LEFT PANEL: Stats & Action Logs -->
+    <div class="w-full lg:w-72 flex flex-col gap-4 order-2 lg:order-1">
+      <!-- Player cards left track list -->
+      <div class="bg-white/5 backdrop-blur-xl border border-white/10 rounded-[25px] p-5 flex flex-col gap-3 shadow-[0_10px_30px_rgba(0,0,0,0.2)]">
+        <h3 class="text-xs font-semibold tracking-wider font-display uppercase border-b border-white/5 pb-2 text-white/60">Contenders Status</h3>
+        <div id="gamePlayerCards" class="flex flex-col gap-2">
+          <!-- Populated dynamically via Client JS -->
+        </div>
+      </div>
+      
+      <!-- Dice History Log -->
+      <div id="diceHistoryPanel" class="bg-white/5 backdrop-blur-xl border border-white/10 rounded-[25px] p-4 flex-grow flex flex-col gap-3 shadow-[0_10px_30px_rgba(0,0,0,0.2)] max-h-[140px] md:max-h-none">
+        <div class="flex items-center justify-between border-b border-white/5 pb-2">
+          <h3 class="text-xs font-semibold tracking-wider font-display uppercase text-white/60">Roll History</h3>
+          <span class="text-[9px] font-mono text-white/40">Last 10</span>
+        </div>
+        <div id="diceHistoryList" class="flex flex-wrap gap-2 overflow-y-auto content-start font-mono text-xs">
+          <p class="text-white/40 italic text-[11px]">No rolls recorded yet.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER PANEL: Game Board Canvas Layout (Responsive Stage) -->
+    <div class="flex-grow max-w-[620px] mx-auto flex flex-col items-center justify-center gap-4 py-2 order-1 lg:order-2">
+      <!-- Game Top Info Bar -->
+      <div class="w-full flex items-center justify-between bg-white/5 backdrop-blur-sm border border-white/10 rounded-[25px] px-5 py-3 shadow-lg">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold font-mono tracking-wide text-white/50">ACTIVE PLAY:</span>
+          <div id="currentPlayerMarker" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold leading-none capitalize">
+            <span class="h-2 w-2 rounded-full bg-white animate-ping"></span>
+            <span>Unassigned</span>
+          </div>
+        </div>
+        
+        <div id="roomSpectatorBadge" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/10 font-mono text-[10px] hover:bg-white/10">
+          <span>👥 SPECTATORS:</span>
+          <span id="spectatorValue" class="font-bold text-[#f1c40f]">0</span>
+        </div>
+      </div>
+
+      <!-- Turn Timer Countdown Bar (Secondary status line) -->
+      <div class="w-full bg-white/5 rounded-full h-1.5 overflow-hidden border border-white/5">
+        <div id="timerProgressLine" class="bg-gradient-to-r from-red-500 via-orange-500 to-green-500 h-full w-full transition-all duration-1000"></div>
+      </div>
+
+      <!-- Interactive Canvas Board Container (Fitted with premium #2c3e50 style board border matching the Design HTML!) -->
+      <div class="relative w-full aspect-square bg-[#2c3e50] border-4 border-white/20 rounded-2xl p-1 md:p-4 flex items-center justify-center shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden">
+        <canvas id="ludoBoard" class="max-w-full max-h-full block transition-transform duration-300 transform" width="600" height="600"></canvas>
+      </div>
+
+      <!-- Controls & Dice Pad -->
+      <div id="controlsPad" class="w-full grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch justify-center z-10">
+        <!-- Text feedback banner -->
+        <div class="flex flex-col justify-center bg-white/5 backdrop-blur-xl border border-white/10 rounded-[25px] p-5 text-left shadow-lg">
+          <span class="block text-[9px] font-mono tracking-widest text-white/50 uppercase mb-1.5">Gameplay Stage</span>
+          <p id="actionPromptText" class="text-xs md:text-sm font-semibold text-white/90 leading-relaxed">Please wait for next turn...</p>
+        </div>
+
+        <!-- 3D Interactive Dice Frame -->
+        <div class="flex flex-col items-center justify-center bg-white/5 backdrop-blur-xl border border-white/10 rounded-[25px] p-4 shadow-lg relative min-h-[110px] transition-all hover:border-white/20">
+          <!-- Visual glow for active role indicator -->
+          <div id="diceTurnGlow" class="absolute inset-1.5 rounded-[20px] border border-dashed border-[#8e44ad] bg-[#8e44ad]/5 pulse-border pointer-events-none opacity-0"></div>
+          
+          <div class="flex items-center gap-6">
+            <button id="diceClickArea" class="dice-wrapper flex items-center justify-center cursor-default outline-none select-none disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+              <!-- 3D CSS transform Cube dice -->
+              <div id="cubeDice3D" class="dice-cube font-mono text-xl">
+                <div class="face front">⚀</div>
+                <div class="face back">⚅</div>
+                <div class="face right">⚂</div>
+                <div class="face left">⚃</div>
+                <div class="face top">⚁</div>
+                <div class="face bottom">⚄</div>
+              </div>
+            </button>
+            
+            <!-- Vibrant clickable Roll Button in dice frame (Design HTML!) -->
+            <button id="vibrantRollBtn" class="hidden px-4 py-2 bg-[#8e44ad] hover:bg-[#a55eca] text-white font-bold text-xs rounded-xl shadow-[0_5px_15px_rgba(142,68,173,0.3)] transition-all animate-bounce uppercase tracking-wide">
+              Roll 🎲
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: Chat System (Dynamic/Collapsible/Glassmorphic) -->
+    <div id="chatSystemWrapper" class="w-full lg:w-80 flex flex-col flex-grow bg-white/5 backdrop-blur-xl border border-white/10 rounded-[25px] p-4 shadow-[0_15px_35px_rgba(0,0,0,0.2)] order-3 max-h-[300px] lg:max-h-[600px] transition-all">
+      <div class="flex items-center justify-between border-b border-white/5 pb-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold font-display uppercase tracking-wider text-white/70">Arena Chat Logs</span>
+          <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        </div>
+        <button id="toggleChatMobile" class="lg:hidden text-xs text-white/40 hover:text-white transition">
+          ❌ CLOSE
+        </button>
+      </div>
+
+      <!-- Messages Stream -->
+      <div id="chatMessageStream" class="flex-grow overflow-y-auto space-y-2 pb-3 max-h-[200px] lg:max-h-none font-sans text-xs">
+        <p class="text-white/40 italic">Lobby stream initialized...</p>
+      </div>
+
+      <!-- Inputs matching Design HTML chat input styling and button style -->
+      <div class="flex items-center gap-2 border-t border-white/10 pt-3">
+        <div class="bg-white/10 rounded-full p-1 pl-3 flex items-center flex-grow border border-white/10 shadow-inner">
+          <input type="text" id="chatInputField" maxlength="100" class="bg-transparent flex-1 outline-none text-xs text-white placeholder:opacity-50 border-none focus:ring-0 py-1" placeholder="Type message...">
+          <button id="sendChatBtn" class="w-7 h-7 sm:w-8 sm:h-8 bg-[#8e44ad] hover:bg-[#a55eca] text-white rounded-full flex items-center justify-center text-[10px] font-bold shadow-md transition-all active:scale-90" title="Send message">↗</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MATCH OVER / FINALS SCORE MODAL (OVERLAY) -->
+  <div id="gameOverModal" class="fixed inset-0 bg-cosmic-dark/95 backdrop-blur-md z-40 flex items-center justify-center p-4 transition-all duration-300 opacity-0 pointer-events-none">
+    <div class="bg-gradient-to-br from-purple-950/80 via-cosmic-mid/85 to-indigo-950/80 border border-purple-500/30 rounded-[35px] max-w-lg w-full p-6 md:p-8 text-center shadow-2xl relative overflow-hidden">
+      <!-- Confetti Backdrop Frame -->
+      <canvas id="confettiCanvas" class="absolute inset-0 z-0 pointer-events-none"></canvas>
+
+      <div class="relative z-10 space-y-6">
+        <div>
+          <span class="inline-block text-4xl mb-2">🏆</span>
+          <h1 class="text-3xl md:text-5xl font-display font-extrabold tracking-tight bg-gradient-to-r from-[#f1c40f] to-amber-400 bg-clip-text text-transparent animate-bounce">
+            VICTORY ROYALE
+          </h1>
+          <p class="text-xs md:text-sm text-white/60 uppercase font-mono tracking-widest mt-1">Match Concluded</p>
+        </div>
+
+        <!-- Leaderboard list -->
+        <div class="bg-white/5 border border-white/15 rounded-2xl p-4 text-left space-y-3 shadow-inner">
+          <h3 class="text-xs font-semibold tracking-wider uppercase text-white/50 border-b border-white/5 pb-1">Final Rankings</h3>
+          <div id="rankingListContainer" class="space-y-2 font-display">
+            <!-- Rank items injected dynamically -->
+          </div>
+        </div>
+
+        <!-- Action options -->
+        <div class="flex items-center gap-3">
+          <button id="playAgainBtn" class="w-full bg-[#8e44ad] hover:bg-[#a55eca] transition-all font-bold py-3.5 rounded-2xl text-sm shadow shadow-purple-950">
+            🏠 PLAY AGAIN / LOBBY
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS OVERLAY PANEL -->
+  <div id="statsOverlayModal" class="fixed inset-0 bg-cosmic-dark/90 backdrop-blur-md z-40 flex items-center justify-center p-4 transition-all duration-300 opacity-0 pointer-events-none">
+    <div class="bg-white/5 backdrop-blur-xl border border-white/10 rounded-[25px] p-6 max-w-md w-full relative">
+      <button id="closeStatsBtn" class="absolute top-4 right-4 text-white/50 hover:text-white text-lg">✕</button>
+      
+      <div class="space-y-6">
+        <div class="text-center">
+          <span class="text-3xl">📊</span>
+          <h2 class="text-xl font-display font-bold">Your Ludo Statistics</h2>
+          <p class="text-xs text-white/50 font-mono tracking-widest">PERSISTED IN LOCAL STORAGE</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3" id="statsGrid">
+          <div class="bg-white/5 p-4 rounded-2xl border border-white/5 text-center shadow">
+            <span class="block text-2xl font-bold font-mono" id="statGamesPlayed">0</span>
+            <span class="block text-[10px] tracking-wide text-white/50 uppercase font-semibold">Games Played</span>
+          </div>
+          <div class="bg-white/5 p-4 rounded-2xl border border-white/5 text-center shadow">
+            <span class="block text-2xl font-bold font-mono text-[#f1c40f]" id="statWins">0</span>
+            <span class="block text-[10px] tracking-wide text-white/50 uppercase font-semibold">Total Wins</span>
+          </div>
+          <div class="bg-white/5 p-4 rounded-2xl border border-white/5 text-center shadow col-span-2">
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-[10px] tracking-wide text-white/50 uppercase font-semibold">Win Rate (%)</span>
+              <span class="font-mono text-sm font-bold text-teal-400" id="statWinRate">0%</span>
+            </div>
+            <div class="w-full bg-white/5 h-1.5 rounded-full overflow-hidden border border-white/5">
+              <div id="statWinRateProgressBar" class="bg-teal-400 h-full w-0 transition-all duration-500"></div>
+            </div>
+          </div>
+          <div class="bg-white/5 p-3 rounded-2xl border border-white/5 text-center">
+            <span class="block text-lg font-bold font-mono text-red-400" id="statCaptures">0</span>
+            <span class="block text-[9px] tracking-wide text-white/50 uppercase">Captures Made</span>
+          </div>
+          <div class="bg-white/5 p-3 rounded-2xl border border-white/5 text-center">
+            <span class="block text-lg font-bold font-mono text-blue-400" id="statMoves">0</span>
+            <span class="block text-[9px] tracking-wide text-white/50 uppercase">Cells Explored</span>
+          </div>
+        </div>
+
+        <button id="resetStatsBtn" class="w-full py-2.5 rounded-xl border border-red-500/30 text-red-400 text-xs font-semibold hover:bg-red-500/10 transition active:scale-95">
+          🧹 CLEAR STATS HISTORY
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Collapsible Chat Toggle Trigger Button -->
+  <button id="triggerChatMobileBtn" class="lg:hidden fixed bottom-4 right-4 h-12 w-12 rounded-full bg-purple-600 hover:bg-purple-500 shadow-2xl flex items-center justify-center text-lg text-white border border-purple-500/50 z-30 hidden" title="Toggle Chat">
+    💬
+  </button>
+
+  <!-- Humble Developer System Credit Footer -->
+  <footer class="w-full py-3 text-center border-t border-white/10 z-10 bg-black/10 shrink-0">
+    <p class="text-[10px] font-mono tracking-widest text-white/30 uppercase">
+      Ludo Online Arena &copy; 2026 &bull; Fair Play Multi-Socket Client
+    </p>
+  </footer>
+
+  <!-- Include Client Script dependency modules -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/board-data.js"></script>
+  <script src="/client.js"></script>
+</body>
+</html>

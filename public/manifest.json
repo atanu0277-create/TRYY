@@ -1,0 +1,22 @@
+{
+  "short_name": "Ludo Online",
+  "name": "Ludo Online Multiplayer Arena",
+  "description": "A classic real-time multiplayer Ludo board game featuring 3D physics, turn countdowns, local stats persistence, and fair play dice.",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%2324243e%22/><circle cx=%2250%22 cy=%2250%22 r=%2225%22 fill=%22%238e44ad%22/><circle cx=%2250%22 cy=%2250%22 r=%2210%22 fill=%22white%22/></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%2324243e%22/><circle cx=%2250%22 cy=%2250%22 r=%2225%22 fill=%22%238e44ad%22/><circle cx=%2250%22 cy=%2250%22 r=%2210%22 fill=%22white%22/></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#0f0c29",
+  "theme_color": "#24243e",
+  "display": "standalone",
+  "orientation": "any"
+}
